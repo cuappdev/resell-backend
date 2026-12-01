@@ -52,6 +52,17 @@ Neon branches used by this project:
 
 Project context is stored in [`.neon`](.neon) (safe to commit; no secrets).
 
+### Copying the old DigitalOcean database into Neon
+
+[`scripts/migrate-do-to-neon.sh`](scripts/migrate-do-to-neon.sh) backs up the Neon target, dumps the old database, replaces the target's `public` schema with that dump, runs `npm run db:migrate`, and compares row counts. It reads `DO_PROD_DATABASE_URL` and `NEON_TARGET_DATABASE_URL` from `.env` (or `SOURCE_DATABASE_URL` / `TARGET_DATABASE_URL`). The target must be the direct (unpooled) Neon URL. Dumps go to `../db-backups` unless `BACKUP_DIR` is set.
+
+```bash
+./scripts/migrate-do-to-neon.sh --dry-run   # check connections and row counts
+./scripts/migrate-do-to-neon.sh             # asks you to type the target host
+```
+
+Everything in the target is replaced. For the real cutover, stop writes to the old backend first, or anything written after the dump is lost.
+
 ## Local testing with Firebase emulators
 
 The backend verifies Firebase ID tokens and looks up the signed-in user by Firebase UID. The Auth emulator issues tokens for local test accounts. The Firestore emulator stores the availability document created during Resell registration. Both emulators and the local API listen on loopback.
