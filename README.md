@@ -155,3 +155,14 @@ Seeding is skipped when `IS_PROD=true`.
 - Local Homebrew / Docker Postgres install (use Neon `dev` instead)
 - DigitalOcean dump/import scripts (one-time migration only if needed)
 - [`Dockerfile`](Dockerfile) / [`docker-compose.yml`](docker-compose.yml) and the disabled Swarm workflows under `.github/workflows/deploy-*.yml`
+
+## Copying the old DigitalOcean database into Neon
+
+[`scripts/migrate-do-to-neon.sh`](scripts/migrate-do-to-neon.sh) backs up the Neon target, dumps the old database, replaces the target's `public` schema with that dump, runs `npm run db:migrate`, and compares row counts. It reads `DO_PROD_DATABASE_URL` and `NEON_TARGET_DATABASE_URL` from `.env` (or `SOURCE_DATABASE_URL` / `TARGET_DATABASE_URL`). The target must be the direct (unpooled) Neon URL. Dumps go to `../db-backups` unless `BACKUP_DIR` is set.
+
+```bash
+./scripts/migrate-do-to-neon.sh --dry-run   # check connections and row counts
+./scripts/migrate-do-to-neon.sh             # asks you to type the target host
+```
+
+Everything in the target is replaced. For the real cutover, stop writes to the old backend first, or anything written after the dump is lost.
