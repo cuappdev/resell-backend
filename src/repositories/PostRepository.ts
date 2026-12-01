@@ -565,6 +565,7 @@ export class PostRepository extends AbstractRepository<PostModel> {
       .where("post.id IN (:...ids)", { ids })
       .andWhere("post.archive = false")
       .andWhere("post.sold = false")
+      .orderBy("categories.name", "ASC")
       .getMany();
     const byId = new Map(posts.map((p) => [p.id, p]));
     return ids.map((id) => byId.get(id)).filter((p): p is PostModel => !!p);
@@ -926,14 +927,9 @@ export class PostRepository extends AbstractRepository<PostModel> {
     );
 
     const ids = (rows as { id: string }[]).map((row) => row.id);
-    if (ids.length === 0) return [];
-
-    const posts = await Promise.all(ids.map((id) => this.getPostById(id)));
-    const byId = new Map(
-      posts.filter((p): p is PostModel => p != null).map((p) => [p.id, p]),
-    );
-    // Preserve ranking order from the scored query
-    return ids.map((id) => byId.get(id)).filter((p): p is PostModel => p != null);
+    // One query for the whole page: loading posts one by one queued them on the
+    // transaction's single connection.
+    return this.getPostsByIdsPreserveOrder(ids);
   }
 
   public async getDailyPicks(
